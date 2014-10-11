@@ -1,6 +1,6 @@
 This document will show you how to use slingshot to create, deploy and run primogeni network experiments. It will also show you how to visualize the results and inspect the state of the network during the experiment. To do that, we will use a simple network model as an example. In particular, we will use the following dumbbell network, which contains two subnetworks, each with 4 hosts and one router:
 
-[images/example_model.png]
+![](https://github.com/netsym/primogeni/blob/master/doc/images/example_model.png)
 
 ##Creating Network Model
 
