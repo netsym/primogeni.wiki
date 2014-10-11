@@ -5,7 +5,7 @@ PrimoGENI Constellation allows large-scale network experiments consisting of sim
 
 ##Available Information:
 
-* [PrimoGENI Installation](Installation.md)
-* [Getting Started with Using PrimoGENI](GetStarted.md)
+* [PrimoGENI Installation](Installation)
+* [Getting Started with Using PrimoGENI](GetStarted)
 
 
