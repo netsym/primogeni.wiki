@@ -98,3 +98,5 @@ In the following, we discuss how to create the runtime environments for differen
     * ProtoGENI: *TODO*
   * Save the the manifest rspec into a file which you will need for creating the runtime environment. (For example, if using Flack, one should be able to view the manifest document and then save it to a file).
   * In slingshot, `Experiment > Create/Edit Environments`, provide a `Name` for the new environment, select `Geni Slices`, and the click `Add`. In the popup window, click `Browse` to select the manifest file, click `Add` and then `Finish` (three times).
+
+Congratuations! You have successfully installed PrimoGENI and are ready to run experiments. Check out [Getting Started with Using PrimoGENI](GetStarted.md) to run a few simple examples.
