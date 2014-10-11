@@ -8,10 +8,9 @@ In PrimoGENI, one can write a network model in Python, Java, or XML. The latter 
 
 ###The First Java Model
 
-All Java models must extend `jprime::util::ModelInterface` which contains one abstract function, `jprime::util::ModelInterface::buildModel`, which the user is expected to overwrite. Within the `buildModel` function you are able construct the specific network model for your experiment. In this example, we will be constructing the simple dumbbell network as shown above.
+All Java models must extend `jprime::util::ModelInterface` which contains one abstract function, `jprime::util::ModelInterface::buildModel`, which the user is expected to overwrite. Within the buildModel function you are able construct the model for your experiment. In this example we will be constructing the simple dumbbell network shown above.
 
-First, we need to create and edit a java model file, [MyFirstJavaModel.java](https://github.com/netsym/primogeni/examples/MyFirstJavaModel.java). You can edit your java file in slingshot directly. We start with some content that looks this:
-
+First, we need to create and edit a java model file, [MyFirstJavaModel.java](https://github.com/netsym/primogeni/blob/master/examples/MyFirstJavaModel.java). You can edit your java file in slingshot directly. We start with some content that looks this:
 <pre>
   import jprime.Experiment;
   import jprime.Interface.IInterface;
@@ -32,11 +31,9 @@ First, we need to create and edit a java model file, [MyFirstJavaModel.java](htt
   }
 </pre>
 
-Next we rewrite the :jprime:`buildModel  <jprime::util::ModelInterface::buildModel>` method to create the model. We build the model from top to bottom. First, we use :jprime:`exp <jprime::util::ModelInterface::exp>` to create a top-level network, which we name "top". :jprime:`exp <jprime::util::ModelInterface::exp>` is provided by 
-:jprime:`ModelInterface <jprime::util::ModelInterface>` to represent an experiment to be build. We're exepcted to create a top-level network for the expeirment using :jprime:`createTopNet <jprime::Experiment::createTopNet>`, which takes the name of the top-level network as its parameter. Next, we create a subnetwork, called :literal:`left`, within the top-lelvel network. We use the :jprime:`createNet <jprime::gen::Net::createNet>` method, which takes the name of the subnetwork as its argument. 
-
-.. code-block:: java
-
+Next we rewrite the `jprime::util::ModelInterface::buildModel` method to create the model. We build the model from top to bottom. First, we use `jprime::util::ModelInterface::exp` to create a top-level network, which we name "top". `jprime::util::ModelInterface::exp` is provided by 
+`jprime::util::ModelInterface` to represent an experiment to be build. We're exepcted to create a top-level network for the expeirment using `jprime::Experiment::createTopNet`, which takes the name of the top-level network as its parameter. Next, we create a subnetwork, called `left`, within the top-lelvel network. We use the `jprime::gen::Net::createNet` method, which takes the name of the subnetwork as its argument. 
+<pre>
   ...
   public INet buildModel() {
 	INet topnet   = exp.createTopNet("top");
@@ -44,11 +41,10 @@ Next we rewrite the :jprime:`buildModel  <jprime::util::ModelInterface::buildMod
    	return topnet;
   }
   ...
+</pre>
 
 Next we create the four hosts and one router in the left subnetwork and connect the hosts to the router:
-
-.. code-block:: java
-
+<pre>
   IHost h1 = left_net.createHost("h1");
   IInterface if1 = h1.createInterface("if0");
   
@@ -78,111 +74,101 @@ Next we create the four hosts and one router in the left subnetwork and connect 
   ILink l4 = left_net.createLink();
   l4.attachInterface(if4);
   l4.attachInterface(r.createInterface("if4"));
+</pre>
 
 Each of the four hosts has a single interface. The router has four interfaces. We then create a link between a host's interface and one of the router's interface.
 
 Since the other subnetwork (on the right) is identical to the left network, we can simply copy it:
-
-.. code-block:: java
-
+<pre>
   INet right_net = (INet)left_net.copy("right", topnet);
+</pre>
 
-The first argument of the :jprime:`copy <jprime::ModelNode::copy>` method is the name of the subnetwork to be created, and the second argument is parent network, where the new subnetwork is attached to. Note that the  :jprime:`copy <jprime::ModelNode::copy>` method does a deep copy of all sub-elements. That is, the four hosts, the router, the interfaces and the links are all copied.  We also have a memory efficient copying method, called :ref:`replication <architecture-replication-label>`, which is designed for building large models. It can result signficant memory savings, however, at the cost of additional semantic complexity. We ignore it here.
+The first argument of the `jprime::ModelNode::copy` method is the name of the subnetwork to be created, and the second argument is parent network, where the new subnetwork is attached to. Note that the  `jprime::ModelNode::copy` method does a deep copy of all sub-elements. That is, the four hosts, the router, the interfaces and the links are all copied.  We also have a memory efficient copying method, called replication, which is designed for building large models. It can result signficant memory savings, however, at the cost of additional semantic complexity. We ignore it here.
 
 Next, we connect the left and right subnetworks together by creating a link between the two routers:
-
-.. code-block:: java
-
+<pre>
   ILink toplink = topnet.createLink("toplink");
   toplink.attachInterface(((IRouter)left_net.get("r")).createInterface("if0"));
   toplink.attachInterface(((IRouter)right_net.get("r")).createInterface("if0"));
+</pre>
 
+The `jprime::ModelNode::get` method allows you to retrieve child nodes using their names.
 
-The :jprime:`get <jprime::ModelNode::get>` method allows you to retrieve child nodes using their names.
-
-By now, we finished our first model, in :jprime:`MyFirstJavaModel.java`. You can go directly to :ref:`quick-slingshot-label`, where we will show you how to view, modify, and execute this model in slingshot.
+By now, we finished our first model, in `MyFirstJavaModel.java`. You can go directly to :ref:`quick-slingshot-label`, where we will show you how to view, modify, and execute this model in slingshot.
 
 .. note:: For this example, we do not set any properties (e.g., link bandwidth); the model uses the default. You can use the setter and getter methods for all model properties. You can take a look at the Java API for details on how to do this. For simplicity, we will defer this until we load the model into slingshot.
 
---------------------------------------------------------------------------------------
-The Second Java Model: Adding Routing & Traffic
---------------------------------------------------------------------------------------
+###The Second Java Model: Adding Routing & Traffic
 
-Our first model only consists of a network topology. It's missing some critical elements, in particular, network traffic and routing information. In this section, we are going to extend the first model and add traffic and routing. The model will be stored in :jprime:`MySecondJavaModel.java`.
+Our first model only consists of a network topology. It's missing some critical elements, in particular, network traffic and routing information. In this section, we are going to extend the first model and add traffic and routing. The model will be stored in [MySecondJavaModel.java](https://github.com/netsym/primogeni/blob/master/examples/MySecondJavaModel.java).
 
-For traffic to flow on a network, the routers and hosts need to know how to forward the packets. The primex simulator, on which we build primogeni, allows the user to specify static routing. Static routing means that all routes are calculated before the model is executed (i.e., during model compilation). In particular, the static routing scheme implemented in primex is called `spherical routing <https://www.primessf.net/bin/view/Public/PublicationsSphericalRouting>`_, where static routes are calculated in units of routing spheres (a sphere is simply a network controlled by the same routing decision). It means the user can simply specify the routing policy to be used for each network. If a network does not specify a routing policy, it is defaulted to use the parent's routing policy. 
+For traffic to flow on a network, the routers and hosts need to know how to forward the packets. The primex simulator, on which we build primogeni, allows the user to specify static routing. Static routing means that all routes are calculated before the model is executed (i.e., during model compilation). In particular, the static routing scheme implemented in primex is called [spherical routing](https://www.primessf.net/bin/view/Public/PublicationsSphericalRouting), where static routes are calculated in units of routing spheres (a sphere is simply a network controlled by the same routing decision). It means the user can simply specify the routing policy to be used for each network. If a network does not specify a routing policy, it is defaulted to use the parent's routing policy. 
 
 Currently the simulator supports three routing policies: shortest-path, BGP, and algorithmic routing. For the sake of simplicity we will use shortest-path routing in this example. To add shortest-path routing for the model, we can simply create one for the top-level network:
-
-.. code-block:: java
-
+<pre>
   topnet.createShortestPath();
-
+</pre>
 
 Of course, we can create separate routing policies for different subnetworks. For example, we can add another shortest-path routing to the left subnetwork:
-
-.. code-block:: java
-
+<pre>
   left_net.createShortestPath();
+</pre>
 
 In general, we recommend adding separate routing to each subnetwork. It can significantly reduce the size of the routing information needed when running the model. This is important when you design large network models.
 
 Next, we will place traffic on the network. The simulator comes with some common traffic types, including:
-
 * Ping traffic (for sending ICMP pings)
 * TCP traffic (for downloading data from server to client over TCP)
 * UDP traffic (for downloading data from server to client over UPD with constant bit-rate)
 
-Model developers can also add new types of traffic/applications with relative ease. See :ref:`architectural-overview-label` for details. In this example, we'll simply direct two flows. We have the host :samp:`h1` in the left subnetwork to download a 10 MB file from the host :samp:`h2` in the right subnetwork at 10 seconds into the simulation; we also have the host :samp:`h2` in the left subnetwork to download a 10 MB file from the same host :samp:`h1` in the right subnetwork at 13 seconds:
-
-.. code-block:: java
-
+Model developers can also add new types of traffic/applications with relative ease. In this example, we'll simply direct two flows. We have the host `h1` in the left subnetwork to download a 10 MB file from the host `h2` in the right subnetwork at 10 seconds into the simulation; we also have the host `h2` in the left subnetwork to download a 10 MB file from the same host `h1` in the right subnetwork at 13 seconds:
+<pre>
   IHost left_h1 = (IHost)left_net.get("h1");
   IHost left_h2 = (IHost)left_net.get("h2");
   IHost right_h2 = (IHost)right_net.get("h2");
-  Traffic.addTCPFlow(topnet, left_h1, right_h2, 100000000, 10);
-  Traffic.addTCPFlow(topnet, left_h2, right_h2, 100000000, 13);
+  TrafficFactory trafficFactory = new TrafficFactory(topnet);
+  trafficFactory.createSimulatedTCP(10, 100000000, left_h1, right_h2);
+  trafficFactory.createSimulatedTCP(13, 100000000, left_h2, right_h2);
+</pre>
+
+The `TrafficFactory` class provides methods to simply add TCP, UDP and Ping traffic flows. We need to specify a reference to the model node where we want to add the traffic specification when we create a new object of `TrafficFactory`. This needs to be a network that contains both the client node and the server node (in this case, it’s topnet). In the `createSimulatedTCP()` method, the first argument is the time at which this traffic action will become active. The second argument is the number of bytes to be downloaded from the server to the client. The third argument is the client node and the last argument is the server node.
+
+###The Third Java Model: Adding Emulation
+
+The two previous models contain purely simulated elements. PrimoGENI supports both simulation and emulation. In this example, we are going to add some emulation capabilities. The model for this example is built on the previous model and stored in [MyThirdJavaModel.java](https://github.com/netsym/primogeni/blob/master/examples/MyThirdJavaModel.java).
 
 
-The :jprime:`addIperf <jprime::HTTPTraffic::HTTPTraffic::addIperf>` method is a helper function which simplifies adding TCP traffic. The first argument is a reference to the model node where we want to add the traffic specification. This needs to be a network that contains both the client node and the server node (in this case, it's :samp:`topnet`). The second argument is the client node and the third argument is the server node. The fourth argument is the number of bytes to  be downloaded from the server to the client. The last argument is the time at which this traffic action will become active. 
+An emulated host or router differs from a simulated one in that it can run real applications and protocols on a real machine. Packets generated by the real applications and protocols running on the real node (which may be a virtual machine with a full-fledged operating system) will be intercepted by PrimoGENI and redirected to the network simulator, where they will be added with delays and may get dropped in some cases, according to the simulated network conditions.
 
--------------------------------------------
-The Third Java Model: Adding Emulation
--------------------------------------------
+PrimoGENI supports two types of emulation machines (to run the real applications and protocols): remote and collocated. Remote emulation means the real applications are run on a machine different from the machine running the simulator. Collocated emulation means the simulator and real applications and protocols are run on the same machine, although they are in different virtual machines.
 
-The two previous models contain purely simulated elements. PrimoGENI supports both simulation and emulation. In this example, we are going to add some emulation capabilities. The model for this example is built on the previous model and stored in :jprime:`MyThirdJavaModel.java`.
+For this example we use the same dumbbell model, but designate host h3 both in the left and right subnetworks to be emulated. That is, PrimoGENI will create two virtual machines for the two hosts in the model. To do that, all we need to do is to mark the hosts as emulated:
+<pre>
+  IHost h3 = left_net.createHost("h3");
+  h3.enableEmulation();
+</pre>
 
-An emulated host or router differs from a simulated one in that it can run real applications and protocols on a real machine. Packets generated by the real applications and protocols running on the real node (which may be a virtual machine with a full-fledged operating system) will be intercepted by PrimoGENI and redirected to the network simulator, where they will be added with delays and may get dropped in some cases, according to the simulated network conditions. 
+Then, we can just copy what we created in left network to the right network, including the emulated host that we just created. Consequently, we would have now two emulated hosts in our topology.
+<pre>
+  //create the right network
+  INet right_net = (INet)left_net.copy("right_net",topnet);
+</pre>
 
-PrimoGENI supports two types of emulation machines (to run the real applications and protocols): remote and collocated. Remote emulation means the real applications are run on a machine different from the machine running the simulator. Collocated emulation means the simulator and real applications and protocols are run on the same machine, although they are in different virtual machines. 
+.. note:: It is important that enableEmulation() is called on a host or router after all its interfaces have been created.
 
-For this example we use the same dumbbell model, but designate host :samp:`h3` both in the left and right subnetworks to be emulated. That is, PrimoGENI will create two virtual machines for the two hosts in the model. To do that, all we need to do is to mark the hosts as emulated:
-
-.. code-block:: java
-
-  IHost left_h3 = (IHost)left_net.get("h3");
+In this example, we will start iperf traffic between them. Specifically, we will start an iperf server on host h3 in the right subnetwork and an iperf client on host h3 in the left subnetwork. So that traffic is flowing from right to left:
+<pre>
+  //add emulated traffic
   IHost right_h3 = (IHost)right_net.get("h3");
-  left_h3.enableEmulation();
-  right_h3.enableEmulation();
+  trafficFactory.createEmulatedTCP(5, 100000000, right_h3, h3);
+</pre>
 
-.. note:: It is important that :samp:`enableEmulation()` is called on a host or router **after** all its interfaces have been created.
+The `createEmulatedTCP` method will start an iperf flow between `right_h3` and `h3`. Although this is a powerful way to start traffic between entities outside the control of our simulator, the availability of these kind of commands is limited. Consequently, if the user desires to run any application on the virtual machines that correspond to `h3` and `right_h3`, he can log in to the ‘slave’ node that hosts the simulation, log in to the corresponding VM and start any application/traffic. The corresponding traffic, if destined to a node within the IP space specified in the experiment, will be inserted to primex and routed through it. 
 
-In this example, we will start `iperf <http://sourceforge.net/projects/iperf/>`_ traffic between them. Specifically, we will start an iperf server on host :samp:`h3` in the right subnetwork and an iperf client on host :samp:`h3` in the left subnetwork. So that traffic is flowing from right to left:
-
-.. code-block:: java
-
- EmulationCommand.addIperf(right_h3, left_h3);
-
-The :jprime:`addIperf <jprime::EmulationCommand::addIperf>` method is a helper function that simplifies adding iperf applications on the emulated nodes.
-
--------------------------------------------
-Creating your First Python Model
--------------------------------------------
+###Creating your First Python Model
 
 You can also create models in Python. The following code shows the python code that generates the same model as the first Java model we created earlier. 
-
-.. code-block:: python 
-
+<pre>
   topnet = exp.createTopNet("top")
 		
   left_net = topnet.createNet("left")
@@ -222,15 +208,11 @@ You can also create models in Python. The following code shows the python code t
   toplink = topnet.createLink("toplink")
   toplink.attachInterface(left_net.get("r").createInterface("if0"))
   toplink.attachInterface(right_net.get("r").createInterface("if0"))
+</pre>
 
-.. _quick-slingshot-label:
-
-===========================================
-Managing Experiments with Slingshot
-===========================================
+##Managing Experiments with Slingshot
 
 In this section we are going to briefly go over some important aspects of managing experiments in slingshot. In general, there are six steps to executing a experiment:
-
 1. Create a new experiment and load an existing experiment from database.
 2. Modify the network configuration of the model. Slingshot provides an interactive way of dealing with the network model.
 3. Compile the model. This step includes pre-calculating routing information, partitioning the model, and preparing for the information needed by the PrimoGENI compute nodes to launch the experiment.
@@ -238,9 +220,7 @@ In this section we are going to briefly go over some important aspects of managi
 5. Deploy and run the experiment.
 6. Monitor the experiment during run time and collect results for postmortem processing and analysis.
 
---------------------------------------------
-Creating An Experiment
---------------------------------------------
+###Creating An Experiment
 
 When you first enter slingshot, you'll be presented with the "Project View", as shown below.
 
