@@ -1,6 +1,6 @@
 This document will show you how to use slingshot to create, deploy and run primogeni network experiments. It will also show you how to visualize the results and inspect the state of the network during the experiment. To do that, we will use a simple network model as an example. In particular, we will use the following dumbbell network, which contains two subnetworks, each with 4 hosts and one router:
 
-![](https://github.com/netsym/primogeni/blob/master/doc/images/example_model.png)
+![](https://github.com/netsym/primogeni/blob/master/doc/images/example_model.png style="width:3in")
 
 ##Creating Network Model
 
@@ -100,9 +100,9 @@ By now, we have finished the `MyFirstJavaModel.java` model. Note that in this ex
 
 Our first model only consists of a network topology. It's missing some critical elements, in particular, network traffic and routing information. In this section, we are going to extend the first model and add traffic and routing. The model will be stored in [MySecondJavaModel.java](https://github.com/netsym/primogeni/blob/master/examples/MySecondJavaModel.java).
 
-For traffic to flow on a network, the routers and hosts need to know how to forward the packets. The primex simulator, on which we build primogeni, allows the user to specify static routing. Static routing means that all routes are calculated before the model is executed (i.e., during model compilation). In particular, the static routing scheme implemented in primex is called [spherical routing](https://www.primessf.net/bin/view/Public/PublicationsSphericalRouting), where static routes are calculated in units of routing spheres (a sphere is simply a network controlled by the same routing decision). It means the user can simply specify the routing policy to be used for each network. If a network does not specify a routing policy, it is defaulted to use the parent's routing policy. 
+For traffic to flow on a network, the routers and hosts need to know how to forward the packets. The primex simulator, on which we build primogeni, allows the user to specify static routing. Static routing means that all routes are calculated before the model is executed (i.e., during model compilation). In particular, the static routing scheme implemented in primex is called [spherical routing](https://www.primessf.net/bin/view/Public/PublicationsSphericalRouting), where static routes are calculated in units of routing spheres (a sphere is simply a network controlled by the same routing decision). It means the user can simply specify the routing policy to be used for each network. If a network does not specify a routing policy, the default is to use the parent's routing policy. 
 
-Currently the simulator supports three routing policies: shortest-path, BGP, and algorithmic routing. For the sake of simplicity we will use shortest-path routing in this example. To add shortest-path routing for the model, we can simply create one for the top-level network:
+Currently the simulator supports three routing policies: shortest-path, simple BGP (policy-based valley-free shortest path), and algorithmic routing. For the sake of simplicity we will use shortest-path routing in this example. To add shortest-path routing for the model, we can simply create one for the top-level network:
 <pre>
   topnet.createShortestPath();
 </pre>
@@ -116,8 +116,8 @@ In general, we recommend adding separate routing to each subnetwork. It can sign
 
 Next, we will place traffic on the network. The simulator comes with some common traffic types, including:
 * Ping traffic (for sending ICMP pings)
-* TCP traffic (for downloading data from server to client over TCP)
-* UDP traffic (for downloading data from server to client over UPD with constant bit-rate)
+* TCP traffic (for downloading data from server to client with TCP)
+* UDP traffic (for downloading data from server to client with UDP with constant bit-rate)
 
 Model developers can also add new types of traffic/applications with relative ease. In this example, we'll simply direct two flows. We have the host `h1` in the left subnetwork to download a 10 MB file from the host `h2` in the right subnetwork at 10 seconds into the simulation; we also have the host `h2` in the left subnetwork to download a 10 MB file from the same host `h1` in the right subnetwork at 13 seconds:
 <pre>
@@ -131,37 +131,38 @@ Model developers can also add new types of traffic/applications with relative ea
 
 The `TrafficFactory` class provides methods to simply add TCP, UDP and Ping traffic flows. We need to specify a reference to the model node where we want to add the traffic specification when we create a new object of `TrafficFactory`. This needs to be a network that contains both the client node and the server node (in this case, it’s topnet). In the `createSimulatedTCP()` method, the first argument is the time at which this traffic action will become active. The second argument is the number of bytes to be downloaded from the server to the client. The third argument is the client node and the last argument is the server node.
 
+
 ###The Third Java Model: Adding Emulation
 
 The two previous models contain purely simulated elements. PrimoGENI supports both simulation and emulation. In this example, we are going to add some emulation capabilities. The model for this example is built on the previous model and stored in [MyThirdJavaModel.java](https://github.com/netsym/primogeni/blob/master/examples/MyThirdJavaModel.java).
 
-
 An emulated host or router differs from a simulated one in that it can run real applications and protocols on a real machine. Packets generated by the real applications and protocols running on the real node (which may be a virtual machine with a full-fledged operating system) will be intercepted by PrimoGENI and redirected to the network simulator, where they will be added with delays and may get dropped in some cases, according to the simulated network conditions.
 
-PrimoGENI supports two types of emulation machines (to run the real applications and protocols): remote and collocated. Remote emulation means the real applications are run on a machine different from the machine running the simulator. Collocated emulation means the simulator and real applications and protocols are run on the same machine, although they are in different virtual machines.
+PrimoGENI supports two emulation modes (both for running real applications and protocols): remote and collocated. Remote emulation means that the real applications are run on a machine different from the machine running the simulator. Collocated emulation means that the simulator and real applications and protocols are run on the same machine, although in different virtual machines.
 
-For this example we use the same dumbbell model, but designate host h3 both in the left and right subnetworks to be emulated. That is, PrimoGENI will create two virtual machines for the two hosts in the model. To do that, all we need to do is to mark the hosts as emulated:
+In the third example, we use the collocated emulation mode. We use the same dumbbell model, but designate host `h3` both in the left and right subnetworks as emulated. That is, PrimoGENI will create two virtual machines for the two hosts in the model. To do that, we simply mark the hosts to be emulated using the `enableEmulation()` method:
 <pre>
   IHost h3 = left_net.createHost("h3");
   h3.enableEmulation();
 </pre>
 
-Then, we can just copy what we created in left network to the right network, including the emulated host that we just created. Consequently, we would have now two emulated hosts in our topology.
+Then, as before we make a copy the network so that we have two subnetworks each with an emulated host:
 <pre>
   //create the right network
   INet right_net = (INet)left_net.copy("right_net",topnet);
 </pre>
 
-.. note:: It is important that enableEmulation() is called on a host or router after all its interfaces have been created.
+Note that it is required that `enableEmulation()` be called on a host or router after all its interfaces have been created.
 
-In this example, we will start iperf traffic between them. Specifically, we will start an iperf server on host h3 in the right subnetwork and an iperf client on host h3 in the left subnetwork. So that traffic is flowing from right to left:
+Once we create the model, we want to create TCP flows using `iperf`. Specifically, we will start an iperf server on host `h3` in the right subnetwork and an iperf client on host `h3` in the left subnetwork, so that traffic is flowing from right to left:
 <pre>
   //add emulated traffic
   IHost right_h3 = (IHost)right_net.get("h3");
   trafficFactory.createEmulatedTCP(5, 100000000, right_h3, h3);
 </pre>
 
-The `createEmulatedTCP` method will start an iperf flow between `right_h3` and `h3`. Although this is a powerful way to start traffic between entities outside the control of our simulator, the availability of these kind of commands is limited. Consequently, if the user desires to run any application on the virtual machines that correspond to `h3` and `right_h3`, he can log in to the ‘slave’ node that hosts the simulation, log in to the corresponding VM and start any application/traffic. The corresponding traffic, if destined to a node within the IP space specified in the experiment, will be inserted to primex and routed through it. 
+The `createEmulatedTCP()` method will start an iperf flow between `right_h3` and `h3`. Although this is a powerful way to start traffic between entities outside the control of our simulator, the availability of these types of commands is limited. Consequently, if the user desires to run any application on the virtual machines that correspond to `h3` and `right_h3`, he can log onto the corresponding virtual machine and run the application directly on the virtual machine. 
+
 
 ###Creating your First Python Model
 
@@ -208,28 +209,26 @@ You can also create models in Python. The following code shows the python code t
   toplink.attachInterface(right_net.get("r").createInterface("if0"))
 </pre>
 
+In the primogeni [examples directory](https://github.com/netsym/primogeni/blob/master/examples), you should be able to find the python models that correspond to the three Java models described earlier.
+
+
 ##Managing Experiments with Slingshot
 
 In this section we are going to briefly go over some important aspects of managing experiments in slingshot. In general, there are six steps to executing a experiment:
-1. Create a new experiment and load an existing experiment from database.
-2. Modify the network configuration of the model. Slingshot provides an interactive way of dealing with the network model.
-3. Compile the model. This step includes pre-calculating routing information, partitioning the model, and preparing for the information needed by the PrimoGENI compute nodes to launch the experiment.
-4. Choose and configure an execution environment, on which to run the model.
-5. Deploy and run the experiment.
-6. Monitor the experiment during run time and collect results for postmortem processing and analysis.
+  1. Create an experiment with a new model or from an existing model from database.
+  2. Modify specific network configurations of the model interactively. 
+  3. Compile the model so that the experiment can be launched properly.
+  4. Run the experiment on a given runtime environment.
+  5. Monitor the experiment execution and collect results for postmortem analysis.
 
 ###Creating An Experiment
 
 When you first enter slingshot, you'll be presented with the "Project View", as shown below.
 
-.. image:: images/slingshot_projectview.png
-  :width: 7in
+![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_projectview.png style="width:7in")
 
-The "Project View" contains a "Project Explorer" on the left, which may contain one or more folders, including:
-
-1. **GeneratedModels Folder:** In general, this folder stores the network topologies generated by slingshot's topology generators. See :ref:`slingshot-generator-label` for details on how to generate network topologies.
-
-2. **Project Folders:** Each time an experiment is created a project folder is created to store all data related to the experiment, including arbitrary user files (such as my_notes.txt), and result files. An experiment is also "saved" in the folder. To open an experiment, one can simply double click on the project folder.
+The "Project View" contains a `Project Explorer` on the left, which may contain one or more folders, including a folder. named `Models`, which is used in general to store the network models generated by slingshot's topology generators or imported from elsewhere. Each created experiment
+is also given a separate folder to all necessary data for the corresponding experiment, including arbitrary user files and the results from the experiment. An experiment can be  "saved" in the folder. To open an experiment, one can simply double click on the project folder.
 
 You can edit model file in slingshot. There will be an editor window for each open file (as indicated by 3 in the figure above). Slingshot's built-in editor can edit xml, java, and python files with minimal syntax highlighting. 
 
@@ -237,17 +236,17 @@ Slingshot has a :menuselection:`Model` View and a :menuselection:`Project` View.
 
 To create a new experiment, you can select from the menu: :menuselection:`File --> Create Experiment`, or simply by clicking the button next to the disk icon, as shown here:
 
-.. image:: images/slingshot_new_exp.png
+![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_new_exp.png style="width:7in")
   :width: 7in
 
 You will then be prompted with a dialog asking for the name of the new experiment and the model file to start with. 
 
-.. image:: images/slingshot_new_exp_dialog.png
+![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_new_exp_dialog.png style="width:5in")
   :width: 5in
 
 In this example, we use "MyFirstJavaModel" as the :menuselection:`Experiment Name` and select :jprime:`MyFirstJavaModel.java` for the :menuselection:`Model file`. After you click :menuselection:`Finish`, a new experiment will be created; a new folder will also be created with the name "MyFirstJavaModel". After the model has been properly imported, slingshot will change to the "Model View", which is shown below.
 
-.. image:: images/slingshot_modelview.png
+![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_modelview.png style="width:7in")
   :width: 7in
 
 1. **Network Graph:** The topology of the network model is displayed as an interactive graph. Different node types have different shapes (for example, a host is shown as a rectangle and a router is shown as a circle). When a node is selected by mouse, it is highlighted in red. 
@@ -283,7 +282,7 @@ Nearly all model elements, including hosts, router, network interfaces, and link
 
 Let's first select a host clicking the corresponding node in the Network Graph. In this case, let's suppose we select host :samp:`h3` in the right subnetwork.
 
-  .. image:: images/slingshot_edit.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_edit.png style="width:7in")
     :width: 7in
 
 You can reference the currently selected node in the Jython Console using :samp:`sel`. For example, you can get the name of the selected network component (both relative name and the fully qualified name):
@@ -360,14 +359,14 @@ We are going to execute this model using the local simulator. To do that we firs
 1. Click on the :menuselection:`Create New Environment` icon (see :ref:`quick-slingshot-modelview-label` if you don't know where that is).
 2. In the :menuselection:`Environment Name` field you can choose whichever name you like, we have chosen "Local" as seen here:
 
-  .. image:: images/slingshot_local_1.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_local_1.png style="width:4in")
     :width: 4in
 
 3. Click :menuselection:`Next`.
 
 4. Specify the :menuselection:`Number of Processors`. For this demo we are going to use 1 processor as seen here:
 
-  .. image:: images/slingshot_local_2.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_local_2.png style="width:4in")
     :width: 4in
 
 5. Click :menuselection:`Finish` and the environment will be created.
@@ -378,7 +377,7 @@ Now we can execute the experiment. To do that we need to:
 1. Click on the :menuselection:`Execute Experiment` icon (see :ref:`quick-slingshot-modelview-label` if you don't know where that is). 
 2. You should now see the following dialog:
  
-  .. image:: images/slingshot_local_3.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_local_3.png style="width:4in")
     :width: 4in
 
   There a few things to explain here:
@@ -390,7 +389,7 @@ Now we can execute the experiment. To do that we need to:
 
 3. Click :menuselection:`Finish` and the model will start executing. The color of the nodes will change in response to the their traffic intensity as seen here:
 
-  .. image:: images/slingshot_local_4.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_local_4.png style="width:7in")
     :width: 7in
 
 The warmer the color the higher the intensity.
@@ -399,7 +398,7 @@ The warmer the color the higher the intensity.
 
 5. While the model is executing, choose one of the nodes which has traffic and click on the :menuselection:`Live Graph` icon (see :ref:`quick-slingshot-modelview-label` if you don't know where that is). You should something like this:
 
-  .. image:: images/slingshot_local_5.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_local_5.png style="width:7in")
     :width: 7in
 	
 
@@ -431,14 +430,14 @@ Now we have an emulab/protogeni account we can setup our PrimoGENI environment i
 1. Click on the :menuselection:`Create New Environment` icon (see :ref:`quick-slingshot-modelview-label` if you don't know where that is).
 2. In the :menuselection:`Environment Name` field you can choose whichever name you like. We have chosen "UtahProtoGENI" as seen here:
 
-  .. image:: images/slingshot_pg_1.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_pg_1.png style="width:4in")
     :width: 4in
 
 3. Click :menuselection:`Next`.
 
 4. Fill out this form:
 
-  .. image:: images/slingshot_pg_2.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_pg_2.png style="width:4in")
     :width: 4in
 
   * **Certificate File:** the SSL certificate you generated and download from emulab.
@@ -452,7 +451,7 @@ Now we can execute the experiment. To do that we need to:
 1. Click on the :menuselection:`Execute Experiment` icon (see :ref:`quick-slingshot-modelview-label` if you don't know where that is). 
 2. You should now see the following dialog:
  
-  .. image:: images/slingshot_pg_3.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_pg_3.png style="width:4in")
     :width: 4in
 
   * Select the UtahProtoGENI environment we previously created.
@@ -467,14 +466,14 @@ Now we can execute the experiment. To do that we need to:
 
 4.  After the slice has been allocated and provisioned, Slingshot automatically creates a new environment which refers to the slice. You will see a dialog like this:
 
-  .. image:: images/slingshot_pg_4.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_pg_4.png style="width:4in")
     :width: 4in
 
   * You will be able to redeploy experiments to this environment. 
 
 5. You will be notified once the experiment has begun execution. You will see a dialog like this:
 
-  .. image:: images/slingshot_pg_5.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_pg_5.png style="width:4in")
     :width: 4in
 
   .. note:: Sometimes the nodes do not all boot fast enough and the meta-controllers at all of the compute nodes are not ready. If this happens the experiment may fail to start. Don't worry, your time was not wasted. Just redeploy the experiment using the automatically created environment.
@@ -482,7 +481,7 @@ Now we can execute the experiment. To do that we need to:
 
 6. To release the slice resources you need to delete the environment that was automatically created in step 4. When you delete the slice you will see this dialog:
 
-  .. image:: images/slingshot_pg_6.png
+  ![](https://github.com/netsym/primogeni/blob/master/doc/images/slingshot_pg_6.png style="width:4in")
     :width: 4in
 
   If you do not have Slingshot release the slice for you then you must do so manually!
