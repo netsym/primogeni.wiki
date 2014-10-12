@@ -4,14 +4,16 @@ This document will show you how to use slingshot to create, deploy and run primo
 
 ##Creating Network Model
 
-In PrimoGENI, one can write a network model in Python, Java, or XML. The latter is normally used by the network topology generators and is therefore not meant for editing directly by the modeler. We start with Java and then move to use Python to develop the same example.
+In PrimoGENI, one can write a network model in Python, Java, or XML. The latter is normally used by some network topology generator tools and is therefore not meant for editing directly by the experimenter. In the following, we first start with using Java and then move to use Python to develop the same network model.
 
 ###The First Java Model
 
-All Java models must extend `jprime::util::ModelInterface` which contains one abstract function, `jprime::util::ModelInterface::buildModel`, which the user is expected to overwrite. Within the buildModel function you are able construct the model for your experiment. In this example we will be constructing the simple dumbbell network shown above.
+All Java models must extend `jprime::util::ModelInterface` which contains one abstract function, `buildModel()`, which the user is expected to overwrite. Within the `buildModel` function you are able construct the model for the specific experiment. In this example, we will be constructing the simple dumbbell network shown above.
 
-First, we need to create and edit a java model file, [MyFirstJavaModel.java](https://github.com/netsym/primogeni/blob/master/examples/MyFirstJavaModel.java). You can edit your java file in slingshot directly. We start with some content that looks this:
+First, we need to create and edit a java model file, [MyFirstJavaModel.java](https://github.com/netsym/primogeni/blob/master/examples/MyFirstJavaModel.java) (which can be located at the primogeni/examples directory). You can edit your java file in slingshot directly. We start with some content that looks this:
 <pre>
+  import java.util.ArrayList;
+  import java.util.Map;
   import jprime.Experiment;
   import jprime.Interface.IInterface;
   import jprime.Link.ILink;
@@ -20,37 +22,37 @@ First, we need to create and edit a java model file, [MyFirstJavaModel.java](htt
   import jprime.Router.IRouter;
   import jprime.database.Database;
   import jprime.util.ModelInterface;
-  
+
   public class MyFirstJavaModel extends ModelInterface {
-	public MyFirstJavaModel(Database db, Experiment exp) {
-		super(db, exp);
-	}
-	public INet buildModel() {
-		return null;
-	}
+      public MyFirstJavaModel(Database db, Experiment exp) {
+          super(db, exp, new ArrayList<ModelParam>());
+      }
+      public INet buildModel(Map<String, ModelParamValue> parameters) {
+          return null;
+      }
   }
 </pre>
 
-Next we rewrite the `jprime::util::ModelInterface::buildModel` method to create the model. We build the model from top to bottom. First, we use `jprime::util::ModelInterface::exp` to create a top-level network, which we name "top". `jprime::util::ModelInterface::exp` is provided by 
-`jprime::util::ModelInterface` to represent an experiment to be build. We're exepcted to create a top-level network for the expeirment using `jprime::Experiment::createTopNet`, which takes the name of the top-level network as its parameter. Next, we create a subnetwork, called `left`, within the top-lelvel network. We use the `jprime::gen::Net::createNet` method, which takes the name of the subnetwork as its argument. 
+Next we rewrite the `buildModel()` method to create the model. We build the model from top to bottom. First, we use `exp` to create a top-level network, which we name as `top`. `exp` is provided by 
+`ModelInterface` to represent an experiment to be build. We're expected to create a top-level network for the expeirment using `createTopNet()`, which takes the name of the top-level network as its argument. Next, we create a subnetwork, called `left`, within the top-lelvel network. We use the `createNet()` method, which takes the name of the subnetwork as its argument. 
 <pre>
   ...
   public INet buildModel() {
-	INet topnet   = exp.createTopNet("top");
-	INet left_net = topnet.createNet("left");
-   	return topnet;
+      INet topnet  = exp.createTopNet("top");
+      INet left_net = topnet.createNet("left");
+      return topnet;
   }
   ...
 </pre>
 
-Next we create the four hosts and one router in the left subnetwork and connect the hosts to the router:
+Next we create the four hosts and one router in the left subnetwork. Each of the four hosts has a single interface. The router has four interfaces. We then connect the hosts to the router by creating a link between a host’s interface and one of the router’s interface.
 <pre>
   IHost h1 = left_net.createHost("h1");
   IInterface if1 = h1.createInterface("if0");
-  
+
   IHost h2 = left_net.createHost("h2");
   IInterface if2 = h2.createInterface("if0");
-  
+
   IHost h3 = left_net.createHost("h3");
   IInterface if3 = h3.createInterface("if0");
 
@@ -62,28 +64,26 @@ Next we create the four hosts and one router in the left subnetwork and connect 
   ILink l1 = left_net.createLink();
   l1.attachInterface(if1);
   l1.attachInterface(r.createInterface("if1"));
-  
+
   ILink l2 = left_net.createLink();
   l2.attachInterface(if2);
   l2.attachInterface(r.createInterface("if2"));
-  
+
   ILink l3 = left_net.createLink();
   l3.attachInterface(if3);
   l3.attachInterface(r.createInterface("if3"));
-  
+
   ILink l4 = left_net.createLink();
   l4.attachInterface(if4);
   l4.attachInterface(r.createInterface("if4"));
 </pre>
-
-Each of the four hosts has a single interface. The router has four interfaces. We then create a link between a host's interface and one of the router's interface.
 
 Since the other subnetwork (on the right) is identical to the left network, we can simply copy it:
 <pre>
   INet right_net = (INet)left_net.copy("right", topnet);
 </pre>
 
-The first argument of the `jprime::ModelNode::copy` method is the name of the subnetwork to be created, and the second argument is parent network, where the new subnetwork is attached to. Note that the  `jprime::ModelNode::copy` method does a deep copy of all sub-elements. That is, the four hosts, the router, the interfaces and the links are all copied.  We also have a memory efficient copying method, called replication, which is designed for building large models. It can result signficant memory savings, however, at the cost of additional semantic complexity. We ignore it here.
+The first argument of the `copy()` method is the name of the subnetwork to be created, and the second argument is parent network, where the new subnetwork is attached to. Note that the  `copy()` method does a deep copy of all sub-elements. That is, the four hosts, the router, the interfaces and the links are all copied.  PrimoGENI uses a memory efficient copying method, called model replication, which is designed for building large models. It can result in signficant memory savings.
 
 Next, we connect the left and right subnetworks together by creating a link between the two routers:
 <pre>
@@ -91,12 +91,10 @@ Next, we connect the left and right subnetworks together by creating a link betw
   toplink.attachInterface(((IRouter)left_net.get("r")).createInterface("if0"));
   toplink.attachInterface(((IRouter)right_net.get("r")).createInterface("if0"));
 </pre>
+The `get()` method allows you to retrieve child nodes using their names.
 
-The `jprime::ModelNode::get` method allows you to retrieve child nodes using their names.
+By now, we have finished the `MyFirstJavaModel.java` model. Note that in this example, we do not set any properties  (such as link delay and bandwidth); the model uses the default. You can use the setter and getter methods for all model properties. You can take a look at the Java API for details on how to do this. For simplicity, we will defer this until we load the model into slingshot.
 
-By now, we finished our first model, in `MyFirstJavaModel.java`. You can go directly to :ref:`quick-slingshot-label`, where we will show you how to view, modify, and execute this model in slingshot.
-
-.. note:: For this example, we do not set any properties (e.g., link bandwidth); the model uses the default. You can use the setter and getter methods for all model properties. You can take a look at the Java API for details on how to do this. For simplicity, we will defer this until we load the model into slingshot.
 
 ###The Second Java Model: Adding Routing & Traffic
 
