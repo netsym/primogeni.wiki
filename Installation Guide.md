@@ -92,7 +92,7 @@ In the following, we discuss how to create the runtime environments for differen
       `Version`: `eb36bbf95d7d73b698e4ad24ea1064438f7f82da` (i.e., sha1sum of the xml file)
       `Sliver Type`: We recommend using `XOMedium` or larger
     * InstaGENI rack: The sliver type should be `emulab-xen`; the disk image depends on location (with names listed below):
-      * Clemson University:<br>`urn:publicid:IDN+instageni.clemson.edu+image+ch-geni-net:primov32instaclemson`
+      * Clemson University:<br>`urn:publicid:IDN+instageni.clemson.edu+image+ch-geni-net:primov33instaclemson`
       * Northwestern University:<br>`urn:publicid:IDN+instageni.northwestern.edu+image+ch-geni-net:primov3instanorthwestern`
       * University of Kentucky:<br>`urn:publicid:IDN+instageni.ku.gpeni.net+image+ch-geni-net:primov31instclemson`
     * ProtoGENI: *TODO*
