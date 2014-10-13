@@ -86,16 +86,18 @@ In the following, we discuss how to create the runtime environments for differen
         `ssh-keygen -f id_geni_rsa_nopass`<br>
         `ssh-add id_geni_rsa_nopass`<br>
     You need to upload the public key (`id_geni_rsa_nopass.pub`) to the GENI portal (https://portal.geni.net); it's under `Profile > SSH Keys`.
-  * Create the GENI slice. If you are new to GENI you can learn about using GENI from [here](http://groups.geni.net/geni/wiki/GENIExperimenterWelcome). One can create a GENI slice at the GENI portal (https://portal.geni.net) or using separate experimenter tools, such as Flack/Jacks, GENI Desktop, and Omni. Each slice must contain at least two machines connected by a LAN. Also, you need to specify the respective PrimoGENI OS image for the machines depending on the GENI resource type:
-    * ExoGENI rack: enter the following information for the disk image:<br>
+  * Create the GENI slice. If you are new to GENI you can learn about using GENI from [here](http://groups.geni.net/geni/wiki/GENIExperimenterWelcome). One can create a GENI slice at the GENI portal (https://portal.geni.net) or using separate experimenter tools, such as Flack/Jacks, GENI Desktop, and Omni. Each slice must contain at least two machines (or VMs) connected by a LAN. Also, you need to specify the respective PrimoGENI OS image for the machines depending on the GENI resource type:
+    * ExoGENI rack: The slices consist of VMs; you need to enter the following information for the corresponding disk image:<br>
       `Name`: `http://users.cis.fiu.edu/~mobai001/primogeni_exo_image/image_gec21.xml`
       `Version`: `eb36bbf95d7d73b698e4ad24ea1064438f7f82da` (i.e., sha1sum of the xml file)
       `Sliver Type`: We recommend using `XOMedium` or larger
-    * InstaGENI rack: The sliver type should be `emulab-xen`; the disk image depends on location (with names listed below):
+    * InstaGENI rack: The slices consist of VMs; the sliver type should be `emulab-xen`; the disk image depends on location (with names listed below):
       * Clemson University:<br>`urn:publicid:IDN+instageni.clemson.edu+image+ch-geni-net:primov33instaclemson`
       * Northwestern University:<br>`urn:publicid:IDN+instageni.northwestern.edu+image+ch-geni-net:primov3instanorthwestern`
       * University of Kentucky:<br>`urn:publicid:IDN+instageni.ku.gpeni.net+image+ch-geni-net:primov31instclemson`
-    * ProtoGENI: *TODO*
+    * ProtoGENI: The slices consist of raw PCs; the sliver type should be `raw-pc`. 
+      * Use `Name` (if you are on emulab.net): `urn:publicid:IDN+emulab.net+image+ch-geni-net:primogeniv3gec21`
+      * Use `URL` (if you are elsewhere): `https://www.emulab.net/image_metadata.php?uuid=2694e1d6-4f22-11e4-afea-001143e453fe`
   * Save the the manifest rspec into a file which you will need for creating the runtime environment. (For example, if using Flack, one should be able to view the manifest document and then save it to a file).
   * In slingshot, `Experiment > Create/Edit Environments`, provide a `Name` for the new environment, select `Geni Slices`, and the click `Add`. In the popup window, click `Browse` to select the manifest file, click `Add` and then `Finish` (three times).
 
