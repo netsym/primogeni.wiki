@@ -88,8 +88,8 @@ In the following, we discuss how to create the runtime environments for differen
     You need to upload the public key (`id_geni_rsa_nopass.pub`) to the GENI portal (https://portal.geni.net); it's under `Profile > SSH Keys`.
   * Create the GENI slice. If you are new to GENI you can learn about using GENI from [here](http://groups.geni.net/geni/wiki/GENIExperimenterWelcome). One can create a GENI slice at the GENI portal (https://portal.geni.net) or using separate experimenter tools, such as Flack/Jacks, GENI Desktop, and Omni. Each slice must contain at least two machines (or VMs) connected by a LAN. Also, you need to specify the respective PrimoGENI OS image for the machines depending on the GENI resource type:
     * ExoGENI rack: The slices consist of VMs; you need to enter the following information for the corresponding disk image:<br>
-      `Name`: `http://users.cis.fiu.edu/~mobai001/primogeni_exo_image/image_gec21.xml`
-      `Version`: `eb36bbf95d7d73b698e4ad24ea1064438f7f82da` (i.e., sha1sum of the xml file)
+      `Name`: `http://users.cis.fiu.edu/~mobai001/primogeni_exo_image/exo21gecv4.xml`
+      `Version`: `20533975c1d9952323035484f22be7cfd657482f` (i.e., sha1sum of the xml file)
       `Sliver Type`: We recommend using `XOMedium` or larger
     * InstaGENI rack: The slices consist of VMs; the sliver type should be `emulab-xen`; the disk image depends on location (with names listed below):
       * Clemson University:<br>`urn:publicid:IDN+instageni.clemson.edu+image+ch-geni-net:primov33instaclemson`
